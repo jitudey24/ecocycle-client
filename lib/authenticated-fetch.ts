@@ -7,9 +7,10 @@
  * server does not expose Better Auth's `/api/auth/token` endpoint (404), so a
  * Bearer-token layer could only ever answer with a synthetic 401.
  *
- * Browser calls therefore rely on `credentials: "include"` plus the same-origin
- * `/api/v1` rewrite (see `getApiBaseUrl()`), which forwards the first-party
- * session cookie to the backend.
+ * Browser calls therefore rely on `credentials: "include"` against the backend
+ * origin directly (see `getApiBaseUrl()`): the session cookie is host-only for
+ * the backend, so a same-origin `/api/v1` rewrite could never attach it and
+ * authenticated calls would answer 401.
  */
 
 /**

@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import Navbar from "@/app/home/Navbar";
+import { AuthSessionGate } from "./AuthSessionGate";
 import { CheckCircleIcon, LeafIcon } from "./AuthIcons";
 
 interface AuthLayoutProps {
@@ -50,7 +51,9 @@ export function AuthLayout({
               </p>
             </div>
 
-            {children}
+            {/* Sends already-authenticated visitors to their role dashboard
+                instead of leaving them on Login/Register. */}
+            <AuthSessionGate>{children}</AuthSessionGate>
           </div>
 
           {/* Right Side: Eco-Themed Visual Panel */}
