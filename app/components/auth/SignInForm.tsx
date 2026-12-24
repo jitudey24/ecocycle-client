@@ -150,13 +150,16 @@ export function SignInForm() {
           type: "error",
           message: errorMessage,
         });
-        setIsLoading(false);
       }
     } catch {
       setStatus({
         type: "error",
         message: "Unable to start Google sign-in right now. Please try again.",
       });
+    } finally {
+      // Success navigates to Google (the page unloads, so this reset is not
+      // visible); on any failure or if the redirect never fires, the form
+      // must not stay disabled/loading indefinitely.
       setIsLoading(false);
     }
   };
