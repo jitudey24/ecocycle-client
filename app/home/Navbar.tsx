@@ -146,7 +146,7 @@ export function Navbar() {
 
             <span className="flex flex-col">
               <span className="text-[22px] font-extrabold leading-none tracking-tight text-[#064E3B]">
-                Eco<span className="text-[#4D8A32]">Loop</span>
+                Eco<span className="text-[#4D8A32]">Cycle</span>
               </span>
               <span className="mt-1 text-[9px] font-bold tracking-[0.2em] text-[#064E3B]/50 uppercase">
                 Smart Waste Management
