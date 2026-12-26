@@ -86,7 +86,7 @@ export function Footer() {
               </span>
               <span className="flex flex-col">
                 <span className="text-[22px] font-extrabold leading-none tracking-tight text-white">
-                  Eco<span className="text-[#B8E368]">Loop</span>
+                  Eco<span className="text-[#B8E368]">Cycle</span>
                 </span>
                 <span className="mt-1 text-[9px] font-bold tracking-[0.2em] text-white/65 uppercase">
                   Smart Waste Management

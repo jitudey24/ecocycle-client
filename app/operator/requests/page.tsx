@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
+  CheckCircle2,
   ClipboardList,
   Eye,
   MapPin,
@@ -12,6 +13,7 @@ import {
 import { NumberedPagination } from "@/app/components/ui/NumberedPagination";
 import { SearchFilterBar } from "@/app/components/ui/SearchFilterBar";
 import { TableRowsSkeleton } from "@/app/components/ui/Skeleton";
+import { CompleteRequestButton } from "@/app/components/pickup/CompleteRequestButton";
 import {
   Badge,
   Card,
@@ -306,7 +308,7 @@ export default function OperatorRequestsPage() {
 
         <CardContent className="space-y-4">
           {isLoading ? (
-            <TableRowsSkeleton rows={5} cols={7} />
+            <TableRowsSkeleton rows={5} cols={9} />
           ) : requests.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#064E3B]/20 bg-[#ECFDF5]/40 py-14 text-center">
               <ClipboardList className="h-9 w-9 text-[#047857]" />
@@ -321,7 +323,7 @@ export default function OperatorRequestsPage() {
             </div>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-[#064E3B]/10">
-              <table className="w-full min-w-[900px] text-left text-sm">
+              <table className="w-full min-w-[1040px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-[#064E3B]/10 bg-[#ECFDF5]/60 text-[11px] font-semibold tracking-wider text-[#065F46]/80 uppercase">
                     <th className="px-4 py-3.5">Request #</th>
@@ -330,7 +332,8 @@ export default function OperatorRequestsPage() {
                     <th className="px-4 py-3.5">Preferred Date</th>
                     <th className="px-4 py-3.5">Waste Categories</th>
                     <th className="px-4 py-3.5">Est. Weight</th>
-                    <th className="px-4 py-3.5">Status</th>
+                    <th className="px-4 py-3.5">Payment</th>
+                    <th className="px-4 py-3.5">Collection Status</th>
                     <th className="px-4 py-3.5 text-right">Action</th>
                   </tr>
                 </thead>
@@ -382,20 +385,44 @@ export default function OperatorRequestsPage() {
 
                       <td className="px-4 py-4">
                         <Badge
-                          variant={STATUS_BADGE_MAP[req.status] ?? "outline"}
+                          variant={
+                            req.paymentStatus === "PAID" ? "default" : "outline"
+                          }
                         >
-                          {req.status}
+                          {req.paymentStatus}
                         </Badge>
                       </td>
 
+                      <td className="px-4 py-4">
+                        {req.status === "COMPLETED" ? (
+                          <Badge variant="default">
+                            <CheckCircle2 className="h-3 w-3" />
+                            <span>Completed</span>
+                          </Badge>
+                        ) : (
+                          <Badge
+                            variant={STATUS_BADGE_MAP[req.status] ?? "outline"}
+                          >
+                            {req.status}
+                          </Badge>
+                        )}
+                      </td>
+
                       <td className="px-4 py-4 text-right">
-                        <Link
-                          href={`/operator/requests/${req.id}`}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#064E3B]/15 bg-white px-3 py-1.5 text-xs font-semibold text-[#064E3B] shadow-2xs transition-colors hover:bg-[#ECFDF5]"
-                        >
-                          <Eye className="h-3.5 w-3.5 text-[#047857]" />
-                          <span>View Details</span>
-                        </Link>
+                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                          <Link
+                            href={`/operator/requests/${req.id}`}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-[#064E3B]/15 bg-white px-3 py-1.5 text-xs font-semibold text-[#064E3B] shadow-2xs transition-colors hover:bg-[#ECFDF5]"
+                          >
+                            <Eye className="h-3.5 w-3.5 text-[#047857]" />
+                            <span>View Details</span>
+                          </Link>
+
+                          <CompleteRequestButton
+                            request={req}
+                            onCompleted={() => refreshRequests()}
+                          />
+                        </div>
                       </td>
                     </tr>
                   ))}

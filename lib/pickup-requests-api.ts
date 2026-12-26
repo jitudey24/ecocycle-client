@@ -179,6 +179,11 @@ export interface PickupRequestRecord {
   finalFeeDetails?: FinalFeeSnapshot;
   paidAt?: string;
   completedAt?: string;
+  completedBy?: {
+    id: string;
+    name: string;
+    email: string;
+  };
   recyclingRecords?: RecyclingRecordItem[];
   timeline?: PickupRequestTimelineEntry[];
   createdAt: string;
@@ -603,4 +608,45 @@ export async function confirmOperatorFinalFee(
 
   const data = await parseResponse<{ request: PickupRequestRecord }>(res);
   return data.request;
+}
+
+/**
+ * Operator "Mark as Completed" action.
+ *
+ * `PATCH /api/v1/operator/requests/:id/complete` (mounted behind
+ * `requireAuth` + `requireRole('operator')`, see
+ * EcoCycle_Server/src/modules/pickup-requests/pickup-request.route.ts)
+ * answers `{ success, message, data: { request } }`.
+ *
+ * The backend owns every rule: only the assigned operator may call it
+ * (403), payment must be Stripe-verified (`paymentStatus` PAID) while the
+ * request status is still PAID, and every waste category must already be
+ * processed. The atomic PAID -> COMPLETED transition stamps `completedAt`
+ * and `completedBy` (the operator's own identity — never sent by the
+ * client).
+ */
+export async function completeOperatorPickupRequest(
+  id: string
+): Promise<PickupRequestRecord> {
+  const res = await authorizedFetch(
+    `${API_BASE}/operator/requests/${id}/complete`,
+    {
+      method: "PATCH",
+    }
+  );
+
+  const data = await parseResponse<{ request: PickupRequestRecord }>(res);
+  return data.request;
+}
+
+/**
+ * Client-side mirror of the backend eligibility rules, used only to decide
+ * whether the "Mark as Completed" button is rendered. The backend still
+ * performs (and remains authoritative for) the authorization and state
+ * checks.
+ */
+export function canCompletePickupRequest(
+  request: PickupRequestRecord
+): boolean {
+  return request.paymentStatus === "PAID" && request.status === "PAID";
 }

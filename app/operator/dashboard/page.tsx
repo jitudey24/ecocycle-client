@@ -19,11 +19,16 @@ import {
 import { OperatorCharts } from "@/app/components/dashboard/OperatorCharts";
 import { DashboardCardsSkeleton } from "@/app/components/ui/Skeleton";
 import { Badge, Card, CardContent, CardHeader, CardTitle } from "@/app/components/ui/card";
+import { CompleteRequestButton } from "@/app/components/pickup/CompleteRequestButton";
 import {
   fetchOperatorAnalytics,
   type OperatorAnalyticsData,
   type OperatorOverviewRequestItem,
 } from "@/lib/analytics-api";
+import {
+  fetchOperatorPickupRequests,
+  type PickupRequestRecord,
+} from "@/lib/pickup-requests-api";
 
 const STATUS_BADGE_MAP: Record<string, string> = {
   APPROVED: "bg-sky-50 text-sky-700 ring-1 ring-sky-200",
@@ -299,6 +304,63 @@ export default function OperatorDashboardPage() {
 
   const lists = analytics?.lists;
 
+  // Paid requests assigned to this operator that are ready to be completed.
+  const [readyRequests, setReadyRequests] = useState<PickupRequestRecord[]>([]);
+  const [isReadyLoading, setIsReadyLoading] = useState(true);
+  const [readyError, setReadyError] = useState<string | null>(null);
+
+  const loadReadyRequests = useCallback(async () => {
+    setIsReadyLoading(true);
+    setReadyError(null);
+    try {
+      const data = await fetchOperatorPickupRequests({
+        status: "PAID",
+        page: 1,
+      });
+      setReadyRequests(data.requests);
+    } catch (error) {
+      setReadyError(
+        error instanceof Error
+          ? error.message
+          : "Unable to load requests ready for completion."
+      );
+    } finally {
+      setIsReadyLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    // Initial load only: state updates happen in the async callbacks so the
+    // effect itself stays synchronous (see loadReadyRequests for refreshes).
+    fetchOperatorPickupRequests({ status: "PAID", page: 1 })
+      .then((data) => {
+        if (!isCancelled) {
+          setReadyRequests(data.requests);
+          setReadyError(null);
+        }
+      })
+      .catch((error: unknown) => {
+        if (!isCancelled) {
+          setReadyError(
+            error instanceof Error
+              ? error.message
+              : "Unable to load requests ready for completion."
+          );
+        }
+      })
+      .finally(() => {
+        if (!isCancelled) {
+          setIsReadyLoading(false);
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
+
   return (
     <div className="space-y-6">
       {/* Header Banner */}
@@ -439,6 +501,129 @@ export default function OperatorDashboardPage() {
       ) : (
         analytics && <OperatorCharts charts={analytics.charts} />
       )}
+
+      {/* Requests ready for completion */}
+      <section aria-label="Requests ready for completion">
+        <Card>
+          <CardHeader className="flex flex-col justify-between gap-3 border-b border-[#064E3B]/10 pb-4 sm:flex-row sm:items-center">
+            <div>
+              <CardTitle>Ready to Complete</CardTitle>
+              <p className="mt-1 text-xs text-[#065F46]/75">
+                Paid collection requests assigned to you that can be marked as
+                completed.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Badge variant="default">
+                {isReadyLoading ? "—" : `${readyRequests.length} pending`}
+              </Badge>
+              <button
+                type="button"
+                onClick={() => void loadReadyRequests()}
+                disabled={isReadyLoading}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#064E3B]/15 bg-white px-3 py-2 text-xs font-semibold text-[#064E3B] hover:bg-[#ECFDF5] disabled:opacity-50"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${isReadyLoading ? "animate-spin" : ""}`}
+                />
+                <span>Refresh</span>
+              </button>
+            </div>
+          </CardHeader>
+
+          <CardContent className="space-y-3">
+            {isReadyLoading ? (
+              <div className="flex items-center justify-center py-10 text-xs text-[#065F46]/75">
+                <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#047857]" />
+                <span>Loading...</span>
+              </div>
+            ) : readyError ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
+                  <span>{readyError}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void loadReadyRequests()}
+                  className="rounded-lg bg-white px-3 py-1 text-xs font-semibold text-red-700 ring-1 ring-red-200"
+                >
+                  Retry
+                </button>
+              </div>
+            ) : readyRequests.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[#064E3B]/15 bg-[#ECFDF5]/40 p-6 text-center text-xs text-[#065F46]/80">
+                No paid requests are waiting for completion right now.
+              </div>
+            ) : (
+              <ul className="space-y-3">
+                {readyRequests.map((req) => (
+                  <li
+                    key={req.id}
+                    className="rounded-xl border border-[#064E3B]/10 bg-[#ECFDF5]/40 p-4"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            href={`/operator/requests/${req.id}`}
+                            className="font-mono text-xs font-bold text-[#064E3B] hover:text-[#047857]"
+                          >
+                            {req.requestNumber}
+                          </Link>
+                          <Badge
+                            variant={
+                              req.paymentStatus === "PAID"
+                                ? "default"
+                                : "outline"
+                            }
+                          >
+                            {req.paymentStatus}
+                          </Badge>
+                          <Badge variant="secondary">{req.status}</Badge>
+                        </div>
+
+                        <p className="mt-1.5 text-sm font-semibold text-[#064E3B]">
+                          {req.customer?.name}
+                        </p>
+
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#065F46]/80">
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#047857]" />
+                            <span className="truncate max-w-[240px]">
+                              {req.pickupAddress}
+                            </span>
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <CalendarClock className="h-3.5 w-3.5 shrink-0 text-[#047857]" />
+                            <span>
+                              {req.collection?.collectionDate ??
+                                req.preferredDate}
+                            </span>
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <PackageCheck className="h-3.5 w-3.5 shrink-0 text-[#047857]" />
+                            <span>
+                              {req.items.map((item) => item.categoryName).join(", ")}
+                            </span>
+                          </span>
+                        </div>
+                      </div>
+
+                      <CompleteRequestButton
+                        request={req}
+                        onCompleted={() => loadReadyRequests()}
+                        className="shrink-0"
+                      />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      </section>
 
       {/* Operational Request Lists */}
       <section

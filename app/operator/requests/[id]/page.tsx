@@ -31,6 +31,7 @@ import {
   CardTitle,
 } from "@/app/components/ui/card";
 import { RequestTimeline } from "@/app/components/pickup/RequestTimeline";
+import { CompleteRequestButton } from "@/app/components/pickup/CompleteRequestButton";
 import {
   confirmOperatorFinalFee,
   fetchOperatorFinalFee,
@@ -427,8 +428,21 @@ function OperatorRequestDetailsContent() {
                 </CardDescription>
               </div>
               <div className="flex items-center gap-2">
-                <Badge variant="blue">{request.status}</Badge>
-                <Badge variant="outline">{request.paymentStatus}</Badge>
+                {request.status === "COMPLETED" ? (
+                  <Badge variant="default">
+                    <CheckCircle2 className="h-3 w-3" />
+                    <span>Completed</span>
+                  </Badge>
+                ) : (
+                  <Badge variant="blue">{request.status}</Badge>
+                )}
+                <Badge
+                  variant={
+                    request.paymentStatus === "PAID" ? "default" : "outline"
+                  }
+                >
+                  {request.paymentStatus}
+                </Badge>
               </div>
             </CardHeader>
 
@@ -1034,6 +1048,88 @@ function OperatorRequestDetailsContent() {
                   })()
                 )}
               </CardContent>
+            </Card>
+          )}
+
+          {/* Step 5: Mark Collection as Completed */}
+          {request.status === "PAID" && request.paymentStatus !== "PAID" && (
+            <Card>
+              <CardContent className="flex items-center gap-2.5 py-6 text-xs text-[#065F46]">
+                <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
+                <span>
+                  Payment for this request has not been verified yet. The
+                  request can be marked as completed once the payment status
+                  becomes <span className="font-semibold">PAID</span>.
+                </span>
+              </CardContent>
+            </Card>
+          )}
+
+          {request.status === "PAID" && request.paymentStatus === "PAID" && (
+            <Card>
+              <CardHeader>
+                <div className="flex items-center gap-2.5">
+                  <CheckCircle2 className="h-5 w-5 text-[#047857]" />
+                  <div>
+                    <CardTitle>Complete Collection</CardTitle>
+                    <CardDescription>
+                      Payment verified. Once every waste category has been
+                      processed in Recycling Records, mark this request as
+                      COMPLETED.
+                    </CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div className="rounded-xl border border-[#064E3B]/10 bg-[#ECFDF5]/40 p-4 text-xs">
+                    <p className="font-medium text-[#065F46]/75">Payment</p>
+                    <p className="mt-1 text-sm font-bold text-[#047857]">
+                      {request.paymentStatus}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-[#064E3B]/10 bg-[#ECFDF5]/40 p-4 text-xs">
+                    <p className="font-medium text-[#065F46]/75">
+                      Collection Date
+                    </p>
+                    <p className="mt-1 text-sm font-bold text-[#064E3B]">
+                      {request.collection?.collectionDate ?? request.preferredDate}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-[#064E3B]/10 bg-[#ECFDF5]/40 p-4 text-xs">
+                    <p className="font-medium text-[#065F46]/75">
+                      Waste Categories
+                    </p>
+                    <p className="mt-1 text-sm font-bold text-[#064E3B]">
+                      {request.items.length}
+                    </p>
+                  </div>
+                </div>
+
+                <CompleteRequestButton
+                  request={request}
+                  size="md"
+                  onCompleted={(updated) => setRequest(updated)}
+                />
+              </CardContent>
+            </Card>
+          )}
+
+          {request.status === "COMPLETED" && request.completedAt && (
+            <Card>
+              <CardHeader>
+                <div className="flex items-center gap-2.5">
+                  <CheckCircle2 className="h-5 w-5 text-[#047857]" />
+                  <div>
+                    <CardTitle>Collection Completed</CardTitle>
+                    <CardDescription>
+                      This request was marked as COMPLETED on{" "}
+                      {new Date(request.completedAt).toLocaleString()}
+                      {request.completedBy ? ` by ${request.completedBy.name}` : ""}.
+                    </CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
             </Card>
           )}
         </div>
